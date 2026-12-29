@@ -116,6 +116,9 @@ export default function Pricing() {
           <h2 className="text-3xl md:text-4xl font-extrabold text-brand-secondary mb-4 tracking-tight">
             Gemeinsam zum besten Miet-Assistenten
           </h2>
+          <p className="text-lg font-semibold text-brand-primary leading-relaxed mb-3">
+            Unser Anspruch: die beste und gleichzeitig günstigste Hausverwaltungs-App für private Vermieter zu sein.
+          </p>
           <p className="text-lg text-brand-ink/70 leading-relaxed">
             Wir glauben nicht an teure Monats-Abos für Software, die du nur einmal im Jahr brauchst. Unterstütze uns in der Erprobungsphase und sichere dir kostenlosen Zugang für ein Jahr.
           </p>
