@@ -53,6 +53,10 @@ export default function Hero() {
             {claims[activeClaimIdx].sub}
           </p>
 
+          <p className="text-base md:text-lg font-semibold text-brand-primary max-w-3xl -mt-3 mb-8">
+            Unser Anspruch: die beste und gleichzeitig günstigste Hausverwaltungs-App.
+          </p>
+
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center w-full max-w-md mb-12">
             <a

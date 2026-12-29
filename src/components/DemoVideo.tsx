@@ -1,4 +1,4 @@
-import { useRef, useState, MouseEvent } from "react";
+import { useEffect, useRef, useState, MouseEvent } from "react";
 import { Play, Volume2, VolumeX } from "lucide-react";
 
 export default function DemoVideo() {
@@ -8,22 +8,50 @@ export default function DemoVideo() {
   const [hasStarted, setHasStarted] = useState(false);
   const [hasEnded, setHasEnded] = useState(false);
 
+  // Hat der Besucher selbst angehalten, startet das Video beim Scrollen nicht wieder von allein.
+  const pausedByUser = useRef(false);
+
+  // Startet von selbst, sobald das Video zur Hälfte sichtbar ist, und pausiert außerhalb des Bildschirms.
+  // Browser erlauben das nur ohne Ton. Lehnt der Browser ab (z. B. Stromsparmodus), bleibt der Startknopf stehen.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !("IntersectionObserver" in window)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) {
+          if (!video.paused) video.pause();
+          return;
+        }
+        if (pausedByUser.current || video.ended || !video.paused) return;
+        if (video.currentTime === 0) {
+          video.muted = true;
+          setIsMuted(true);
+        }
+        video.play().catch(() => {});
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
+
   const handlePlay = () => {
     const video = videoRef.current;
     if (!video) return;
 
-    if (isPlaying) {
+    if (!video.paused) {
+      pausedByUser.current = true;
       video.pause();
-      setIsPlaying(false);
-    } else {
-      if (video.ended) {
-        video.currentTime = 0;
-      }
-      setHasEnded(false);
-      video.play();
-      setIsPlaying(true);
-      setHasStarted(true);
+      return;
     }
+    pausedByUser.current = false;
+    // Wer selbst startet, bevor das Video je lief, bekommt es mit Ton.
+    if (!hasStarted) {
+      video.muted = false;
+      setIsMuted(false);
+    }
+    video.play().catch(() => {});
   };
 
   const handleMute = (e: MouseEvent) => {
@@ -32,15 +60,6 @@ export default function DemoVideo() {
     if (!video) return;
     video.muted = !video.muted;
     setIsMuted(video.muted);
-  };
-
-  const handleVideoEnd = () => {
-    setIsPlaying(false);
-    setHasEnded(true);
-  };
-
-  const handleVideoClick = () => {
-    handlePlay();
   };
 
   return (
@@ -59,13 +78,19 @@ export default function DemoVideo() {
           {/* Video Container */}
           <div
             className="relative aspect-video rounded-2xl overflow-hidden shadow-2xl border border-gray-200/60 bg-gray-900 cursor-pointer group"
-            onClick={handleVideoClick}
+            onClick={handlePlay}
           >
             <video
               ref={videoRef}
               src="/assets/QR-Code-Scan.mp4"
               className="w-full h-full object-cover"
-              onEnded={handleVideoEnd}
+              onPlay={() => {
+                setIsPlaying(true);
+                setHasStarted(true);
+                setHasEnded(false);
+              }}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => setHasEnded(true)}
               playsInline
               preload="metadata"
             />
@@ -89,14 +114,15 @@ export default function DemoVideo() {
 
             {/* Controls (visible while playing or on hover) */}
             {hasStarted && (
-              <div className={`absolute bottom-4 right-4 flex gap-2 transition-opacity duration-300 ${isPlaying ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'}`}>
+              <div className={`absolute bottom-4 right-4 flex gap-2 transition-opacity duration-300 ${isPlaying && !isMuted ? 'opacity-0 group-hover:opacity-100 focus-within:opacity-100' : 'opacity-100'}`}>
                 {/* Mute Toggle */}
                 <button
                   onClick={handleMute}
-                  className="w-9 h-9 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-black/70 transition-colors text-white"
+                  className="h-9 min-w-9 px-2.5 gap-2 text-sm font-semibold bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-black/70 transition-colors text-white"
                   aria-label={isMuted ? "Ton einschalten" : "Ton ausschalten"}
                 >
                   {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                  {isMuted && <span>Ton einschalten</span>}
                 </button>
               </div>
             )}
